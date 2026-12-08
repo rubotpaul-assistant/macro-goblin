@@ -113,7 +113,8 @@ def main() -> None:
         or auth_host.path
         or resource.scheme != "https"
         or not resource.hostname
-        or resource.path != "/macro-goblin"
+        or resource.username is not None
+        or resource.path not in ("/macro-goblin", "/workshop/macro-goblin/mcp")
         or resource.query
         or resource.fragment
         or upstream.scheme not in ("https", "http")

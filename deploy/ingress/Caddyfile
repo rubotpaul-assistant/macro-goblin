@@ -4,6 +4,11 @@
 }
 
 :{$PORT:8080} {
+	map {path} {resource_host} {
+		~^/(\.well-known/oauth-protected-resource/)?workshop/ geoffe-gallinger.com
+		default {host}
+	}
+
 	@health path /healthz
 	handle @health {
 		respond "ok" 200
@@ -11,11 +16,12 @@
 
 	@macro {
 		host {$MCP_HOST:mcp.example.test}
-		path /macro-goblin /.well-known/oauth-protected-resource/macro-goblin
+		path /macro-goblin /.well-known/oauth-protected-resource/macro-goblin /workshop/macro-goblin/mcp /.well-known/oauth-protected-resource/workshop/macro-goblin/mcp
 		expression `"{$MACRO_ENABLED:0}" == "1"`
 	}
 	handle @macro {
 		reverse_proxy {$MACRO_UPSTREAM:macro.railway.internal:8080} {
+			header_up Host {resource_host}
 			header_up X-Forwarded-Proto https
 			flush_interval -1
 		}
@@ -23,11 +29,12 @@
 
 	@iron {
 		host {$MCP_HOST:mcp.example.test}
-		path /iron-goblin /.well-known/oauth-protected-resource/iron-goblin
+		path /iron-goblin /.well-known/oauth-protected-resource/iron-goblin /workshop/iron-goblin/mcp /.well-known/oauth-protected-resource/workshop/iron-goblin/mcp
 		expression `"{$IRON_ENABLED:0}" == "1"`
 	}
 	handle @iron {
 		reverse_proxy {$IRON_UPSTREAM:iron.railway.internal:8080} {
+			header_up Host {resource_host}
 			header_up X-Forwarded-Proto https
 			flush_interval -1
 		}
