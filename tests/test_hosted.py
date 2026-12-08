@@ -9,7 +9,7 @@ from macro_tracker.db import Database
 from macro_tracker.hosted import HostedAuthorizer, create_hosted_app
 
 MCP_HOST = "https://mcp.example.test"
-MCP_ENDPOINT = f"{MCP_HOST}/macro-goblin"
+MCP_ENDPOINT = f"{MCP_HOST}/workshop/macro-goblin/mcp"
 AUTH_ENDPOINT = "http://accounts.example.test/api/internal/pilot/macro/authorize"
 ISSUER = "https://issuer.example.test"
 OWNER_IDS = {
@@ -70,12 +70,14 @@ async def test_hosted_mcp_writes_once_and_rechecks_current_access(tmp_path: Path
             httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=MCP_HOST) as client,
         ):
             assert (await client.get("/healthz")).json() == {"status": "ready"}
-            assert (await client.post("/macro-goblin")).status_code == 401
-            metadata = await client.get("/.well-known/oauth-protected-resource/macro-goblin")
+            assert (await client.post("/workshop/macro-goblin/mcp")).status_code == 401
+            metadata = await client.get(
+                "/.well-known/oauth-protected-resource/workshop/macro-goblin/mcp"
+            )
             assert metadata.json()["resource"] == MCP_ENDPOINT
             for token, status in (("wrong-audience", 401), ("authority-offline", 503)):
                 denied = await client.post(
-                    "/macro-goblin", headers={"Authorization": f"Bearer {token}"}
+                    "/workshop/macro-goblin/mcp", headers={"Authorization": f"Bearer {token}"}
                 )
                 assert denied.status_code == status
             client.headers["Authorization"] = "Bearer tester-a"
@@ -102,7 +104,7 @@ async def test_hosted_mcp_writes_once_and_rechecks_current_access(tmp_path: Path
 
             del active["tester-a"]
             denied = await client.post(
-                "/macro-goblin", headers={"Authorization": "Bearer tester-a"}
+                "/workshop/macro-goblin/mcp", headers={"Authorization": "Bearer tester-a"}
             )
             assert denied.status_code == 403
     with database.connect() as connection:

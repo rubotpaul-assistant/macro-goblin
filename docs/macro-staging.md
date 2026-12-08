@@ -57,3 +57,8 @@ gates.
 [Clerk OAuth verification](https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens) ·
 [Railway private networking](https://docs.railway.com/networking/private-networking) ·
 [Macro pilot acceptance](https://github.com/rubotpaul-assistant/macro-goblin/issues/10)
+
+For the workshop deployment use the canonical resource
+`https://geoffe-gallinger.com/workshop/macro-goblin/mcp` in both Macro and
+the account service. Cloudflare Pages forwards this path and its OAuth discovery
+path to the Railway ingress. Set MCP_HOST to the Railway ingress hostname.
