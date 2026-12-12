@@ -62,3 +62,17 @@ For the workshop deployment use the canonical resource
 `https://geoffe-gallinger.com/workshop/macro-goblin/mcp` in both Macro and
 the account service. Cloudflare Pages forwards this path and its OAuth discovery
 path to the Railway ingress. Set MCP_HOST to the Railway ingress hostname.
+
+### Additional Workshop services
+
+The ingress accepts the following additional product names: freedom, gumption,
+habit, mood, shoppin, and wavelength. For each product it forwards only
+`/workshop/<name>-goblin/mcp` and its matching
+`/.well-known/oauth-protected-resource/workshop/<name>-goblin/mcp` path.
+The private service receives the original path and the public resource host.
+
+Set the upper-case product name followed by `_ENABLED` to `1` on ingress when
+the service can verify tokens and has passed its readiness checks. For example,
+`MOOD_ENABLED=1` enables Mood. Each product defaults to disabled and uses
+`<name>.railway.internal:8080`. Override with `<NAME>_UPSTREAM` only when its
+private address differs.

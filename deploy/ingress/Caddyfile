@@ -3,6 +3,21 @@
 	auto_https off
 }
 
+(workshop_product) {
+	@{args[0]} {
+		host {$MCP_HOST:mcp.example.test}
+		path /workshop/{args[0]}-goblin/mcp /.well-known/oauth-protected-resource/workshop/{args[0]}-goblin/mcp
+		expression `"{args[1]}" == "1"`
+	}
+	handle @{args[0]} {
+		reverse_proxy {args[2]} {
+			header_up Host {resource_host}
+			header_up X-Forwarded-Proto https
+			flush_interval -1
+		}
+	}
+}
+
 :{$PORT:8080} {
 	map {path} {resource_host} {
 		~^/(\.well-known/oauth-protected-resource/)?workshop/ geoffe-gallinger.com
@@ -39,6 +54,13 @@
 			flush_interval -1
 		}
 	}
+
+	import workshop_product freedom {$FREEDOM_ENABLED:0} {$FREEDOM_UPSTREAM:freedom.railway.internal:8080}
+	import workshop_product gumption {$GUMPTION_ENABLED:0} {$GUMPTION_UPSTREAM:gumption.railway.internal:8080}
+	import workshop_product habit {$HABIT_ENABLED:0} {$HABIT_UPSTREAM:habit.railway.internal:8080}
+	import workshop_product mood {$MOOD_ENABLED:0} {$MOOD_UPSTREAM:mood.railway.internal:8080}
+	import workshop_product shoppin {$SHOPPIN_ENABLED:0} {$SHOPPIN_UPSTREAM:shoppin.railway.internal:8080}
+	import workshop_product wavelength {$WAVELENGTH_ENABLED:0} {$WAVELENGTH_UPSTREAM:wavelength.railway.internal:8080}
 
 	handle {
 		respond 404
