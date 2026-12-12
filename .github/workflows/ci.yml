@@ -17,4 +17,11 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --all-extras --dev --locked
+      - name: Use the ingress image's Caddy for routing tests
+        run: |
+          docker build -t workshop-ingress-ci deploy/ingress
+          container=$(docker create workshop-ingress-ci)
+          docker cp "$container:/usr/bin/caddy" "$RUNNER_TEMP/caddy"
+          docker rm "$container"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: uv run pre-commit run --all-files
