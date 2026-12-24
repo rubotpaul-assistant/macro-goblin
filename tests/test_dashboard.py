@@ -36,7 +36,7 @@ from macro_tracker.service import MacroService
 
 # The page is built in Geoffe-Ga/geoffe-gallinger (workshop-dashboard/). Copy a new
 # build here and update this hash together; don't edit the copy.
-PAGE_SHA256 = "0e31f225b7d147d2ed900b72f9e5d142c52a74b43c4f7e2cff2f1254e3f2a32e"
+PAGE_SHA256 = "21c792862c1956d6817de90eb5aa37eaed5d224cc04da2c47fde10a9b662f59c"
 HOST = "https://macro.fixture.invalid"
 ENDPOINT = f"{HOST}/mcp"
 TOOL = "macro_show_dashboard"
