@@ -13,7 +13,8 @@ from mcp import types
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import BaseModel, ConfigDict, Field
+from mcp.shared.exceptions import McpError
+from pydantic import AnyUrl, BaseModel, ConfigDict, Field
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -48,6 +49,17 @@ from macro_tracker.api import (
     record_known_food,
     record_new_food,
 )
+from macro_tracker.dashboard import (
+    DESCRIPTION,
+    PAGE_META,
+    PAGE_TYPE,
+    PAGE_URI,
+    TOOL_META,
+    Dashboard,
+    dashboard,
+    page_html,
+    summary,
+)
 from macro_tracker.db import Database
 from macro_tracker.identity import ICONS, INSTRUCTIONS, WEBSITE_URL
 from macro_tracker.service import MacroError, MacroService
@@ -73,6 +85,10 @@ class TotalsArguments(BaseModel):
     day: LocalDate | None = None
 
 
+class DashboardArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
 class KnownFoodArguments(KnownFoodInput):
     food_id: int = Field(gt=0, le=2**63 - 1, strict=True)
 
@@ -94,6 +110,8 @@ class Operation[InputT: BaseModel]:
     output_model: type[BaseModel]
     execute: Callable[[MacroService, InputT], dict[str, Any]]
     destructive: bool = False
+    meta: dict[str, Any] | None = None
+    summarize: Callable[[dict[str, Any]], str] | None = None
 
     def describe(self, name: str) -> types.Tool:
         read_only = self.scope is NutritionScope.READ
@@ -109,6 +127,7 @@ class Operation[InputT: BaseModel]:
                 idempotentHint=True,
                 openWorldHint=False,
             ),
+            _meta=self.meta,
         )
 
     def call(
@@ -116,12 +135,18 @@ class Operation[InputT: BaseModel]:
         database: Database,
         connection: AuthorizedConnection,
         arguments: dict[str, Any],
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | types.CallToolResult:
         account = connection.require(self.scope)
         values = self.input_model.model_validate(arguments)
         service = account_service(database, account)
         output = self.execute(service, values)
-        return self.output_model.model_validate(output).model_dump(mode="json")
+        body = self.output_model.model_validate(output).model_dump(mode="json")
+        if self.summarize is None:
+            return body
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=self.summarize(body))],
+            structuredContent=body,
+        )
 
 
 OPERATIONS: dict[str, Operation[Any]] = {
@@ -155,6 +180,16 @@ OPERATIONS: dict[str, Operation[Any]] = {
         lambda service, values: service.daily_summary(
             values.day.isoformat() if values.day is not None else None
         ),
+    ),
+    "macro_show_dashboard": Operation(
+        "Show the dashboard",
+        DESCRIPTION,
+        NutritionScope.READ,
+        DashboardArguments,
+        Dashboard,
+        lambda service, values: dashboard(service.daily_summary()),
+        meta=TOOL_META,
+        summarize=summary,
     ),
     "macro_log_known_food": Operation(
         "Log a saved food",
@@ -207,6 +242,14 @@ def _tool_error(code: str) -> types.CallToolResult:
         structuredContent=body,
         isError=True,
     )
+
+
+# MCP's own code for a resource that does not exist. The SDK does not name it.
+RESOURCE_NOT_FOUND = -32002
+
+
+def _resource_error(code: int, message: str) -> McpError:
+    return McpError(types.ErrorData(code=code, message=message))
 
 
 @dataclass(frozen=True)
@@ -279,8 +322,44 @@ def create_mcp_app(
         except ValueError:
             return _tool_error("INVALID_INPUT")
 
+    def require_read() -> None:
+        """Hold the page to the same scope as the tool that shows it."""
+        request = server.request_context.request
+        if request is None:
+            raise _resource_error(types.INVALID_REQUEST, "UNAUTHENTICATED")
+        try:
+            cast(AuthorizedConnection, request.state.macro_connection).require(NutritionScope.READ)
+        except AccessDenied as error:
+            raise _resource_error(types.INVALID_REQUEST, error.code) from error
+
+    async def list_resources(_: types.ListResourcesRequest) -> types.ServerResult:
+        require_read()
+        page = types.Resource(
+            uri=AnyUrl(PAGE_URI),
+            name="macro-dashboard",
+            title="Macro dashboard",
+            description="Draws the card that macro_show_dashboard returns.",
+            mimeType=PAGE_TYPE,
+            _meta=PAGE_META,
+        )
+        return types.ServerResult(types.ListResourcesResult(resources=[page]))
+
+    async def read_resource(request: types.ReadResourceRequest) -> types.ServerResult:
+        require_read()
+        if str(request.params.uri) != PAGE_URI:
+            raise _resource_error(RESOURCE_NOT_FOUND, "Resource not found")
+        page = types.TextResourceContents(
+            uri=request.params.uri,
+            mimeType=PAGE_TYPE,
+            text=await run_in_threadpool(page_html),
+            _meta=PAGE_META,
+        )
+        return types.ServerResult(types.ReadResourceResult(contents=[page]))
+
     server.list_tools()(list_tools)  # type: ignore[no-untyped-call]
     server.call_tool(validate_input=False)(call_tool)
+    server.request_handlers[types.ListResourcesRequest] = list_resources
+    server.request_handlers[types.ReadResourceRequest] = read_resource
 
     manager = StreamableHTTPSessionManager(
         app=server,

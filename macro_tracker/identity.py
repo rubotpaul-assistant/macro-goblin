@@ -13,7 +13,7 @@ INSTRUCTIONS = (
     "Macro Goblin keeps a food log and a catalog of saved foods for the signed-in account. Search "
     "saved foods before logging a new one, so a food keeps one set of per-serving numbers. "
     "History entries carry the IDs that corrections and deletions need. Dates are in the "
-    "account's own time zone."
+    "account's own time zone. macro_show_dashboard draws today's totals as a card."
 )
 _PNG = (
     "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAAwFBMVEXhxpc+YySa01Z/cFfNtIobGBWLvU4gHRfufBqQxl"
