@@ -37,7 +37,7 @@ from macro_tracker.service import ConsumptionCorrection, MacroService
 
 # The page is built in Geoffe-Ga/geoffe-gallinger (workshop-dashboard/). Copy a new
 # build here and update this hash together; don't edit the copy.
-PAGE_SHA256 = "3690f526e55f58163a6cde58960ae4057913e32f6e50fd439b4412417261fd15"
+PAGE_SHA256 = "1f86c17f3c68bd01d43ee79e345335ea212faa134b65da1362efd8df0180a134"
 HOST = "https://macro.fixture.invalid"
 ENDPOINT = f"{HOST}/mcp"
 TOOL = "macro_show_dashboard"
@@ -353,7 +353,7 @@ def test_history_draws_one_line_per_nutrient() -> None:
             {"id": key, "name": name, "unit": unit, "glyph": glyph, "points": [point]}
             for (key, (name, unit, glyph, _)), point in zip(
                 SERIES.items(),
-                [("2026-08-16", value) for value in (1420.0, 85.0, 150.1, 0.0, 7.3)],
+                [("2026-08-16", value) for value in (1419.95, 85.049, 150.05, 0.0, 7.25)],
                 strict=True,
             )
         ],

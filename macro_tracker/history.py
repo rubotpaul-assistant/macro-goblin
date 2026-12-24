@@ -1,7 +1,6 @@
 """The Macro history: a year of daily totals, drawn as lines on the dashboard page."""
 
 from collections.abc import Mapping, Sequence
-from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from pydantic import BaseModel
@@ -39,13 +38,11 @@ class Lines(BaseModel):
     series: list[Series]
 
 
-def _tenth(value: str) -> float:
-    """Round a stored amount to one decimal place for display."""
-    return float(Decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
-
-
 def history(days: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Return what the page draws for some days' totals, oldest first."""
+    """Return what the page draws for some days' totals, oldest first.
+
+    The totals go out as stored. The page rounds once, as the dashboard does.
+    """
     return {
         "version": 1,
         "goblin": "macro",
@@ -56,7 +53,7 @@ def history(days: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                 "name": name,
                 "unit": unit,
                 "glyph": glyph,
-                "points": [(day["date"], _tenth(day["totals"][field])) for day in days],
+                "points": [(day["date"], float(day["totals"][field])) for day in days],
             }
             for key, name, unit, glyph, field in _SERIES
         ],
