@@ -49,6 +49,7 @@ from macro_tracker.api import (
     record_new_food,
 )
 from macro_tracker.db import Database
+from macro_tracker.identity import ICONS, INSTRUCTIONS, WEBSITE_URL
 from macro_tracker.service import MacroError, MacroService
 
 
@@ -86,6 +87,7 @@ class DeletionArguments(DeletionInput):
 
 @dataclass(frozen=True)
 class Operation[InputT: BaseModel]:
+    title: str
     description: str
     scope: NutritionScope
     input_model: type[InputT]
@@ -97,6 +99,7 @@ class Operation[InputT: BaseModel]:
         read_only = self.scope is NutritionScope.READ
         return types.Tool(
             name=name,
+            title=self.title,
             description=self.description,
             inputSchema=self.input_model.model_json_schema(),
             outputSchema=self.output_model.model_json_schema(mode="serialization"),
@@ -123,6 +126,7 @@ class Operation[InputT: BaseModel]:
 
 OPERATIONS: dict[str, Operation[Any]] = {
     "macro_search_foods": Operation(
+        "Search saved foods",
         "Find reusable foods and their current profile versions in the signed-in account.",
         NutritionScope.READ,
         SearchArguments,
@@ -130,6 +134,7 @@ OPERATIONS: dict[str, Operation[Any]] = {
         lambda service, values: service.search_items(values.query, include_version=True),
     ),
     "macro_read_history": Operation(
+        "Read the food log",
         "Read recent food logs or filter by an inclusive range of effective local dates.",
         NutritionScope.READ,
         HistoryArguments,
@@ -142,6 +147,7 @@ OPERATIONS: dict[str, Operation[Any]] = {
         ),
     ),
     "macro_daily_totals": Operation(
+        "See a day's totals",
         "Read nutrient totals for a local date. Omit the date for the account's today.",
         NutritionScope.READ,
         TotalsArguments,
@@ -151,6 +157,7 @@ OPERATIONS: dict[str, Operation[Any]] = {
         ),
     ),
     "macro_log_known_food": Operation(
+        "Log a saved food",
         "Log servings of a known food by ID. Reuse the client key only when retrying this log.",
         NutritionScope.WRITE,
         KnownFoodArguments,
@@ -158,6 +165,7 @@ OPERATIONS: dict[str, Operation[Any]] = {
         lambda service, values: record_known_food(service, values.food_id, values),
     ),
     "macro_log_new_food": Operation(
+        "Save and log a new food",
         "Create a food from structured per-serving values and log the portion in one action. "
         "When the user asks to log and the label and quantity are clear, log directly with label "
         "provenance. Ask only for the missing or ambiguous detail when needed. "
@@ -170,6 +178,7 @@ OPERATIONS: dict[str, Operation[Any]] = {
         record_new_food,
     ),
     "macro_correct_consumption": Operation(
+        "Correct a log entry",
         "Correct the amount, local date, or notes for one current entry selected from history. "
         "Use its entry ID, confirm ambiguity with the user, and reuse the client key on retry. "
         "The result returns the replacement entry ID.",
@@ -179,6 +188,7 @@ OPERATIONS: dict[str, Operation[Any]] = {
         lambda service, values: apply_correction(service, values.entry_id, values),
     ),
     "macro_delete_consumption": Operation(
+        "Delete a log entry",
         "Delete one current entry from history and totals after the user explicitly confirms "
         "the selected entry ID. Reuse the same client key when retrying a confirmed deletion.",
         NutritionScope.WRITE,
@@ -241,7 +251,9 @@ def create_mcp_app(
     endpoint = resource.path or "/"
     origin = f"{resource.scheme}://{resource.netloc}"
     metadata_path = f"/.well-known/oauth-protected-resource{endpoint.rstrip('/')}"
-    server: Server[None, Request] = Server("Macro Goblin")
+    server: Server[None, Request] = Server(
+        "Macro Goblin", instructions=INSTRUCTIONS, website_url=WEBSITE_URL, icons=ICONS
+    )
 
     async def list_tools() -> list[types.Tool]:
         return [operation.describe(name) for name, operation in OPERATIONS.items()]

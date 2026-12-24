@@ -1,3 +1,4 @@
+from base64 import b64decode
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -364,6 +365,16 @@ async def test_mcp_tools_replay_the_same_http_receipt(
             initialized = await session.initialize()
             assert initialized.serverInfo.name == "Macro Goblin"
             tools = {tool.name: tool for tool in (await session.list_tools()).tools}
+            # Claude's limits: one inline PNG, 64 to 128 px, under 10 KB, in a serverInfo
+            # under about 16,000 characters.
+            icon = (initialized.serverInfo.icons or [])[0]
+            png = b64decode(icon.src.removeprefix("data:image/png;base64,"))
+            assert png[1:4] == b"PNG"
+            assert (int.from_bytes(png[16:20]), int.from_bytes(png[20:24])) == (128, 128)
+            assert len(png) < 10_000
+            assert len(initialized.serverInfo.model_dump_json()) < 16_000
+            assert "Macro Goblin" in (initialized.instructions or "")
+            assert all(tool.title for tool in tools.values())
             assert set(tools) == {
                 "macro_search_foods",
                 "macro_read_history",
