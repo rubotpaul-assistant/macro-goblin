@@ -379,6 +379,7 @@ async def test_mcp_tools_replay_the_same_http_receipt(
                 "macro_search_foods",
                 "macro_read_history",
                 "macro_daily_totals",
+                "macro_show_dashboard",
                 "macro_log_known_food",
                 "macro_log_new_food",
                 "macro_correct_consumption",
