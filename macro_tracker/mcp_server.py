@@ -61,6 +61,14 @@ from macro_tracker.dashboard import (
     summary,
 )
 from macro_tracker.db import Database
+from macro_tracker.history import (
+    DAYS,
+    HISTORY_DESCRIPTION,
+    HISTORY_META,
+    LINE,
+    Lines,
+    history,
+)
 from macro_tracker.identity import ICONS, INSTRUCTIONS, WEBSITE_URL
 from macro_tracker.service import MacroError, MacroService
 
@@ -190,6 +198,16 @@ OPERATIONS: dict[str, Operation[Any]] = {
         lambda service, values: dashboard(service.daily_summary()),
         meta=TOOL_META,
         summarize=summary,
+    ),
+    "macro_show_history": Operation(
+        "Show the history",
+        HISTORY_DESCRIPTION,
+        NutritionScope.READ,
+        DashboardArguments,
+        Lines,
+        lambda service, values: history(service.recent_daily_totals(DAYS)),
+        meta=HISTORY_META,
+        summarize=lambda _: LINE,
     ),
     "macro_log_known_food": Operation(
         "Log a saved food",
