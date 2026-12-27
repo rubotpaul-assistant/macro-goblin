@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
+from itertools import groupby
+from operator import itemgetter
 from sqlite3 import Connection, IntegrityError, Row
 from typing import Any, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -738,4 +740,27 @@ class MacroService:
             "item_count": len(rows),
             "totals": totals.as_strings(),
             "user_slug": self.user_slug,
+        }
+
+    def recent_daily_totals(self, days: int) -> list[dict[str, Any]]:
+        """Total each local day with an entry, oldest first, over the days ending today."""
+        today = datetime.now(tz=self.time_zone).date()
+        first = today - timedelta(days=days - 1)
+        with self.database.connect(read_only=True) as connection:
+            rows = connection.execute(
+                """SELECT local_date,calories,protein_g,carbs_g,fat_g,fiber_g
+                FROM active_consumption_entries
+                WHERE user_id=? AND local_date BETWEEN ? AND ? ORDER BY local_date""",
+                (self.user_id, first.isoformat(), today.isoformat()),
+            ).fetchall()
+        return [
+            {"date": local_date, "totals": self._sum_nutrients(list(entries))}
+            for local_date, entries in groupby(rows, key=itemgetter("local_date"))
+        ]
+
+    @staticmethod
+    def _sum_nutrients(entries: Sequence[Row]) -> dict[str, str]:
+        return {
+            field: format(sum((Decimal(entry[field]) for entry in entries), Decimal(0)), "f")
+            for field in NUTRIENT_FIELDS
         }
