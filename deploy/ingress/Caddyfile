@@ -61,6 +61,7 @@
 	import workshop_product mood {$MOOD_ENABLED:0} {$MOOD_UPSTREAM:mood.railway.internal:8080}
 	import workshop_product shoppin {$SHOPPIN_ENABLED:0} {$SHOPPIN_UPSTREAM:shoppin.railway.internal:8080}
 	import workshop_product wavelength {$WAVELENGTH_ENABLED:0} {$WAVELENGTH_UPSTREAM:wavelength.railway.internal:8080}
+	import workshop_product drain {$DRAIN_ENABLED:0} {$DRAIN_UPSTREAM:drain.railway.internal:8080}
 
 	handle {
 		respond 404

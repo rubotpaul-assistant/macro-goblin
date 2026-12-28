@@ -14,7 +14,7 @@ from threading import Thread
 
 import pytest
 
-PRODUCTS = ("freedom", "gumption", "habit", "mood", "shoppin", "wavelength")
+PRODUCTS = ("freedom", "gumption", "habit", "mood", "shoppin", "wavelength", "drain")
 PILOT_HOST = "ingress.example.test"
 CONFIG = Path(__file__).parents[1] / "deploy" / "ingress" / "Caddyfile"
 
