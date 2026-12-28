@@ -66,7 +66,8 @@ path to the Railway ingress. Set MCP_HOST to the Railway ingress hostname.
 ### Additional Workshop services
 
 The ingress accepts the following additional product names: freedom, gumption,
-habit, mood, shoppin, and wavelength. For each product it forwards only
+habit, mood, shoppin, wavelength, and drain (App Goblin's board of drains). For
+each product it forwards only
 `/workshop/<name>-goblin/mcp` and its matching
 `/.well-known/oauth-protected-resource/workshop/<name>-goblin/mcp` path.
 The private service receives the original path and the public resource host.
