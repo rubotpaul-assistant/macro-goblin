@@ -37,7 +37,7 @@ from macro_tracker.service import ConsumptionCorrection, MacroService
 
 # The page is built in Geoffe-Ga/geoffe-gallinger (workshop-dashboard/). Copy a new
 # build here and update this hash together; don't edit the copy.
-PAGE_SHA256 = "9fae018929c341a2fabf4a02f284f8ec6d40305fc9ad82144b97863f2daad4fa"
+PAGE_SHA256 = "4ef94f19ae7837a6e775f34af493ef01b1efdd92de335dba36460156f4ea3c81"
 HOST = "https://macro.fixture.invalid"
 ENDPOINT = f"{HOST}/mcp"
 TOOL = "macro_show_dashboard"
